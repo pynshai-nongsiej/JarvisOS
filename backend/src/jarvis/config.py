@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 def default_data_dir() -> Path:
@@ -36,8 +36,10 @@ class Settings(BaseSettings):
 
     data_dir: Path = Field(default_factory=default_data_dir)
     database_path: Path | None = None
-    allowed_roots: list[Path] = Field(default_factory=lambda: [Path.home()])
-    cors_origins: list[str] = Field(
+    allowed_roots: Annotated[list[Path], NoDecode] = Field(
+        default_factory=lambda: [Path.home()]
+    )
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:5173",
             "http://127.0.0.1:5173",
@@ -51,9 +53,18 @@ class Settings(BaseSettings):
     executor_timeout_s: float = 15.0
     kill_switch: bool = False
 
-    @field_validator("allowed_roots", "cors_origins", mode="before")
+    @field_validator("allowed_roots", mode="before")
     @classmethod
-    def _split_csv(cls, value: Any) -> Any:
+    def _split_roots(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            # Accept comma-separated lists and the platform path separator.
+            normalized = value.replace(os.pathsep, ",")
+            return [part.strip() for part in normalized.split(",") if part.strip()]
+        return value
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: Any) -> Any:
         if isinstance(value, str):
             return [part.strip() for part in value.split(",") if part.strip()]
         return value
