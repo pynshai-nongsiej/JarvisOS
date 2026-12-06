@@ -17,7 +17,14 @@ def _system_handler(func: Callable[[dict[str, Any]], dict[str, Any]]) -> Handler
     return wrapper
 
 
+def _ping(_guard: PathGuard | None, _args: dict[str, Any]) -> dict[str, Any]:
+    from . import __version__
+
+    return {"pong": True, "version": __version__, "read_only": True}
+
+
 CAPABILITIES: dict[str, Handler] = {
+    "system.ping": _ping,
     "system.read_metrics": _system_handler(system.read_metrics),
     "system.list_processes": _system_handler(system.list_processes),
     "file.search": files.search_files,
