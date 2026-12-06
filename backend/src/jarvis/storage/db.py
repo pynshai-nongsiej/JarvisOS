@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -9,131 +10,34 @@ import aiosqlite
 from ..canonical import canonical_json
 from ..ids import new_id, now_iso
 
-SCHEMA = """
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
-
-CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY,
-    display_name TEXT NOT NULL,
-    created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS sessions (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'ACTIVE',
-    created_at TEXT NOT NULL,
-    last_active_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS messages (
-    id TEXT PRIMARY KEY,
-    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-    role TEXT NOT NULL,
-    content TEXT NOT NULL,
-    created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS tasks (
-    id TEXT PRIMARY KEY,
-    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-    goal TEXT NOT NULL,
-    status TEXT NOT NULL,
-    capability TEXT,
-    args_json TEXT NOT NULL DEFAULT '{}',
-    result_json TEXT,
-    error_code TEXT,
-    error_message TEXT,
-    created_at TEXT NOT NULL,
-    started_at TEXT,
-    finished_at TEXT,
-    cancel_requested_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS plans (
-    id TEXT PRIMARY KEY,
-    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    goal TEXT NOT NULL,
-    status TEXT NOT NULL,
-    max_risk TEXT NOT NULL DEFAULT 'L1',
-    plan_hash TEXT,
-    created_at TEXT NOT NULL,
-    finished_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS plan_steps (
-    id TEXT PRIMARY KEY,
-    plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
-    ordinal INTEGER NOT NULL,
-    capability TEXT NOT NULL,
-    args_json TEXT NOT NULL DEFAULT '{}',
-    status TEXT NOT NULL,
-    risk TEXT NOT NULL,
-    started_at TEXT,
-    finished_at TEXT,
-    result_json TEXT,
-    error_code TEXT,
-    error_message TEXT
-);
-
-CREATE TABLE IF NOT EXISTS tool_invocations (
-    id TEXT PRIMARY KEY,
-    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-    step_id TEXT REFERENCES plan_steps(id) ON DELETE SET NULL,
-    capability TEXT NOT NULL,
-    status TEXT NOT NULL,
-    result_json TEXT,
-    error_code TEXT,
-    started_at TEXT NOT NULL,
-    finished_at TEXT,
-    duration_ms INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS approvals (
-    id TEXT PRIMARY KEY,
-    plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
-    step_id TEXT REFERENCES plan_steps(id) ON DELETE SET NULL,
-    status TEXT NOT NULL,
-    risk TEXT NOT NULL,
-    summary TEXT NOT NULL,
-    effects_json TEXT NOT NULL DEFAULT '[]',
-    args_hash TEXT,
-    expires_at TEXT,
-    created_at TEXT NOT NULL,
-    decided_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS audit_events (
-    seq INTEGER PRIMARY KEY AUTOINCREMENT,
-    id TEXT NOT NULL UNIQUE,
-    ts TEXT NOT NULL,
-    actor_type TEXT NOT NULL,
-    actor_id TEXT NOT NULL,
-    action TEXT NOT NULL,
-    resource TEXT NOT NULL,
-    decision TEXT,
-    task_id TEXT,
-    step_id TEXT,
-    metadata_json TEXT NOT NULL DEFAULT '{}',
-    prev_hash TEXT NOT NULL,
-    hash_self TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_sessions_active ON sessions(last_active_at DESC);
-CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
-CREATE INDEX IF NOT EXISTS idx_tasks_session ON tasks(session_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
-CREATE INDEX IF NOT EXISTS idx_steps_plan ON plan_steps(plan_id, ordinal);
-CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_events(ts);
-"""
-
 DEFAULT_USER = "usr_local"
+MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
 
 def _json(value: Any) -> str:
     return canonical_json(value)
+
+
+async def _apply_migrations(conn: aiosqlite.Connection) -> list[int]:
+    await conn.execute(
+        "CREATE TABLE IF NOT EXISTS schema_migrations ("
+        "version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
+    )
+    cursor = await conn.execute("SELECT version FROM schema_migrations ORDER BY version")
+    applied = {row[0] for row in await cursor.fetchall()}
+    newly_applied: list[int] = []
+    for migration in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        version = int(migration.name.split("_", 1)[0])
+        if version in applied:
+            continue
+        await conn.executescript(migration.read_text(encoding="utf-8"))
+        await conn.execute(
+            "INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+            (version, now_iso()),
+        )
+        await conn.commit()
+        newly_applied.append(version)
+    return newly_applied
 
 
 class Database:
@@ -149,9 +53,12 @@ class Database:
 
     async def connect(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = await aiosqlite.connect(self.path)
+        self._conn = await aiosqlite.connect(self.path, timeout=5.0)
         self._conn.row_factory = aiosqlite.Row
-        await self._conn.executescript(SCHEMA)
+        await self._conn.execute("PRAGMA journal_mode = WAL")
+        await self._conn.execute("PRAGMA foreign_keys = ON")
+        await self._conn.execute("PRAGMA busy_timeout = 5000")
+        await _apply_migrations(self._conn)
         await self._conn.execute(
             "INSERT OR IGNORE INTO users(id, display_name, created_at) VALUES (?, ?, ?)",
             (DEFAULT_USER, "Local User", now_iso()),
@@ -398,6 +305,121 @@ class Database:
     async def all_audit_ascending(self) -> list[dict[str, Any]]:
         rows = await self.fetchall("SELECT * FROM audit_events ORDER BY seq ASC")
         return [dict(row) for row in rows]
+
+    async def schema_versions(self) -> list[int]:
+        rows = await self.fetchall("SELECT version FROM schema_migrations ORDER BY version")
+        return [int(row["version"]) for row in rows]
+
+    async def create_approval(
+        self,
+        *,
+        plan_id: str,
+        step_id: str,
+        risk: str,
+        summary: str,
+        effects: list[str],
+        args_hash: str,
+        expires_at: str | None,
+    ) -> dict[str, Any]:
+        approval_id = new_id("apr")
+        ts = now_iso()
+        await self.execute(
+            "INSERT INTO approvals(id, plan_id, step_id, status, risk, summary, effects_json,"
+            " args_hash, expires_at, created_at) VALUES (?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?)",
+            (
+                approval_id,
+                plan_id,
+                step_id,
+                risk,
+                summary,
+                canonical_json(effects),
+                args_hash,
+                expires_at,
+                ts,
+            ),
+        )
+        return {
+            "id": approval_id,
+            "plan_id": plan_id,
+            "step_id": step_id,
+            "status": "PENDING",
+            "risk": risk,
+            "summary": summary,
+            "effects": effects,
+            "args_hash": args_hash,
+            "expires_at": expires_at,
+            "created_at": ts,
+            "decided_at": None,
+        }
+
+    async def get_approval(self, approval_id: str) -> dict[str, Any] | None:
+        row = await self.fetchone("SELECT * FROM approvals WHERE id = ?", (approval_id,))
+        if row is None:
+            return None
+        payload = dict(row)
+        payload["effects"] = load_json(payload.pop("effects_json", None), [])
+        return payload
+
+    async def update_approval(self, approval_id: str, **fields: Any) -> None:
+        allowed = {"status", "decided_at"}
+        updates = {key: value for key, value in fields.items() if key in allowed}
+        if not updates:
+            return
+        assignments = ", ".join(f"{key} = ?" for key in updates)
+        await self.execute(
+            f"UPDATE approvals SET {assignments} WHERE id = ?",  # noqa: S608 - allowlisted keys
+            (*updates.values(), approval_id),
+        )
+
+    async def consume_nonce(
+        self, *, nonce: str, approval_id: str, token_id: str, expires_at: int
+    ) -> None:
+        """Insert a nonce exactly once. Raises sqlite3.IntegrityError on replay."""
+        await self.execute(
+            "INSERT INTO approval_nonces(nonce, approval_id, token_id, used_at, expires_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (nonce, approval_id, token_id, now_iso(), expires_at),
+        )
+
+    async def purge_expired_nonces(self, before: int) -> int:
+        cursor = await self.execute(
+            "DELETE FROM approval_nonces WHERE expires_at < ?", (before,)
+        )
+        return cursor.rowcount
+
+    async def backup(self, target: Path) -> Path:
+        """Create a consistent copy using SQLite's VACUUM INTO."""
+
+        def _prepare(path: Path) -> Path:
+            resolved = path.expanduser().resolve()
+            resolved.parent.mkdir(parents=True, exist_ok=True)
+            if resolved.exists():
+                raise FileExistsError(f"Backup target already exists: {resolved}")
+            return resolved
+
+        resolved = await asyncio.to_thread(_prepare, target)
+        await self.conn.commit()
+        escaped = str(resolved).replace("'", "''")
+        await self.conn.execute(f"VACUUM INTO '{escaped}'")
+        return resolved
+
+    async def wipe(self) -> None:
+        """Delete user data while keeping the schema and migration ledger."""
+        for table in (
+            "approval_nonces",
+            "approvals",
+            "tool_invocations",
+            "plan_steps",
+            "plans",
+            "tasks",
+            "messages",
+            "sessions",
+            "audit_events",
+            "users",
+        ):
+            await self.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed table names
+        await self.conn.execute("VACUUM")
+        await self.conn.commit()
 
 
 def load_json(value: str | None, default: Any) -> Any:
