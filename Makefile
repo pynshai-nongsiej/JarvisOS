@@ -36,6 +36,7 @@ lint:
 	$(RUFF) check backend executor tests
 
 typecheck:
+	uv run mypy
 	cd frontend && npm run typecheck
 
 build:
