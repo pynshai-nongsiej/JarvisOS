@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from pathlib import Path
 
 from .protocol import ExecutorError
@@ -9,7 +10,7 @@ from .protocol import ExecutorError
 class PathGuard:
     """Resolve read-only paths and keep them inside approved roots."""
 
-    def __init__(self, roots: list[str | Path]):
+    def __init__(self, roots: Sequence[str | Path]):
         resolved: list[Path] = []
         for root in roots:
             path = Path(root).expanduser().resolve()

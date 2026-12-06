@@ -17,6 +17,15 @@ def _system_handler(func: Callable[[dict[str, Any]], dict[str, Any]]) -> Handler
     return wrapper
 
 
+def _guard_handler(func: Callable[[PathGuard, dict[str, Any]], dict[str, Any]]) -> Handler:
+    def wrapper(guard: PathGuard | None, args: dict[str, Any]) -> dict[str, Any]:
+        if guard is None:
+            raise ExecutorError("INTERNAL", "Path guard is not configured")
+        return func(guard, args)
+
+    return wrapper
+
+
 def _ping(_guard: PathGuard | None, _args: dict[str, Any]) -> dict[str, Any]:
     from . import __version__
 
@@ -27,8 +36,8 @@ CAPABILITIES: dict[str, Handler] = {
     "system.ping": _ping,
     "system.read_metrics": _system_handler(system.read_metrics),
     "system.list_processes": _system_handler(system.list_processes),
-    "file.search": files.search_files,
-    "file.read": files.read_file,
+    "file.search": _guard_handler(files.search_files),
+    "file.read": _guard_handler(files.read_file),
 }
 
 

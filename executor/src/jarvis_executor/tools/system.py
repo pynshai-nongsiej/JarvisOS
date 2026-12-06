@@ -53,9 +53,12 @@ def _temperature() -> dict[str, Any] | None:
 
 
 def _load_average() -> dict[str, float] | None:
+    getloadavg = getattr(os, "getloadavg", None)
+    if getloadavg is None:
+        return None
     try:
-        one, five, fifteen = os.getloadavg()
-    except (AttributeError, OSError):
+        one, five, fifteen = getloadavg()
+    except OSError:
         return None
     return {"1m": round(one, 2), "5m": round(five, 2), "15m": round(fifteen, 2)}
 
