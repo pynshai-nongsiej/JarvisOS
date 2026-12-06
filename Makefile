@@ -4,7 +4,7 @@ PY := uv run python
 PYTEST := uv run pytest
 RUFF := uv run ruff
 
-.PHONY: help setup backend frontend test test-contracts lint typecheck build clean
+.PHONY: help setup backend frontend test test-contracts lint typecheck build ci clean migrate backup wipe
 
 help:
 	@echo "setup          Install Python and frontend dependencies"
@@ -13,8 +13,12 @@ help:
 	@echo "test           Run the Python test suite"
 	@echo "test-contracts Run Python contract tests only"
 	@echo "lint           Run Ruff"
-	@echo "typecheck      Run TypeScript typecheck"
+	@echo "typecheck      Run Python and TypeScript typechecks"
 	@echo "build          Build the frontend"
+	@echo "ci             Run the full local CI pipeline"
+	@echo "migrate        Apply database migrations"
+	@echo "backup         Back up the database (OUTPUT=path)"
+	@echo "wipe           Delete local user data (CONFIRM=yes)"
 
 setup:
 	uv sync --all-packages
@@ -41,6 +45,17 @@ typecheck:
 
 build:
 	cd frontend && npm run build
+
+ci: lint typecheck test test-contracts build
+
+migrate:
+	$(PY) -m jarvis.admin migrate
+
+backup:
+	$(PY) -m jarvis.admin backup --output $(OUTPUT)
+
+wipe:
+	$(PY) -m jarvis.admin wipe $(if $(filter yes,$(CONFIRM)),--yes,)
 
 clean:
 	rm -rf frontend/dist .pytest_cache .ruff_cache
