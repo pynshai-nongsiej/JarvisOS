@@ -1,0 +1,11 @@
+{
+  "name": "system.list_processes",
+  "version": "1.0.0",
+  "description": "List running processes sorted by CPU or memory usage.",
+  "risk": "L1",
+  "scopes": ["system:read"],
+  "executor": "system",
+  "idempotent": true,
+  "reversible": false,
+  "timeout_ms": 10000
+}

@@ -1,0 +1,11 @@
+{
+  "name": "file.read",
+  "version": "1.0.0",
+  "description": "Read a text file inside an approved root.",
+  "risk": "L1",
+  "scopes": ["fs:read"],
+  "executor": "files",
+  "idempotent": true,
+  "reversible": false,
+  "timeout_ms": 10000
+}

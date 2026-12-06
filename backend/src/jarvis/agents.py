@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+AGENTS = [
+    {
+        "id": "system",
+        "name": "System Agent",
+        "role": "Reads live system health and explains anomalies.",
+        "status": "active_read_only",
+        "phase": 1,
+        "capabilities": [
+            "system.read_metrics",
+            "system.list_processes",
+        ],
+    },
+    {
+        "id": "file",
+        "name": "File Agent",
+        "role": "Searches and reads approved files. Mutations arrive in Phase 5.",
+        "status": "active_read_only",
+        "phase": 1,
+        "capabilities": ["file.search", "file.read"],
+    },
+    {
+        "id": "developer",
+        "name": "Developer Agent",
+        "role": "Repository analysis and sandboxed development workflows.",
+        "status": "planned",
+        "phase": 4,
+        "capabilities": [],
+    },
+    {
+        "id": "research",
+        "name": "Research Agent",
+        "role": "Allowlisted research with citations.",
+        "status": "planned",
+        "phase": 4,
+        "capabilities": [],
+    },
+    {
+        "id": "automation",
+        "name": "Automation Agent",
+        "role": "Approved schedules and workflows.",
+        "status": "planned",
+        "phase": 5,
+        "capabilities": [],
+    },
+    {
+        "id": "security",
+        "name": "Security Agent",
+        "role": "Audit review and risk explanation. Never approves its own actions.",
+        "status": "planned",
+        "phase": 8,
+        "capabilities": [],
+    },
+    {
+        "id": "memory",
+        "name": "Memory Agent",
+        "role": "User-controlled persistent context.",
+        "status": "planned",
+        "phase": 7,
+        "capabilities": [],
+    },
+    {
+        "id": "communication",
+        "name": "Communication Agent",
+        "role": "Notifications and approved drafting.",
+        "status": "planned",
+        "phase": 7,
+        "capabilities": [],
+    },
+]

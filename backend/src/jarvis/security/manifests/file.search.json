@@ -1,0 +1,11 @@
+{
+  "name": "file.search",
+  "version": "1.0.0",
+  "description": "Search for files inside an approved root without modifying anything.",
+  "risk": "L1",
+  "scopes": ["fs:read"],
+  "executor": "files",
+  "idempotent": true,
+  "reversible": false,
+  "timeout_ms": 15000
+}

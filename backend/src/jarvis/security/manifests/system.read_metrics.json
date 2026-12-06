@@ -1,0 +1,11 @@
+{
+  "name": "system.read_metrics",
+  "version": "1.0.0",
+  "description": "Read CPU, memory, disk, network, battery, and host health metrics.",
+  "risk": "L1",
+  "scopes": ["system:read"],
+  "executor": "system",
+  "idempotent": true,
+  "reversible": false,
+  "timeout_ms": 10000
+}
