@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/executor-rpc.v1.json",
+  "title": "ExecutorRPC",
+  "description": "Request or response frame on the execution-plane RPC channel.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "request_id", "capability", "args", "timeout_ms"],
+      "properties": {
+        "v": { "const": 1 },
+        "request_id": { "type": "string", "pattern": "^req_[A-Za-z0-9]+$" },
+        "capability": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "args": { "type": "object" },
+        "context": { "type": "object" },
+        "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 120000 },
+        "approval_token": { "type": "string", "minLength": 1 }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "request_id", "ok"],
+      "properties": {
+        "v": { "const": 1 },
+        "request_id": { "type": "string", "pattern": "^req_[A-Za-z0-9]+$" },
+        "ok": { "type": "boolean" },
+        "data": { "type": "object" },
+        "error": { "$ref": "https://jarvis.local/contracts/v1/error.v1.json" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "ok": { "const": true } }, "required": ["ok"] },
+          "then": { "required": ["data"] }
+        },
+        {
+          "if": { "properties": { "ok": { "const": false } }, "required": ["ok"] },
+          "then": { "required": ["error"] }
+        }
+      ]
+    }
+  }
+}

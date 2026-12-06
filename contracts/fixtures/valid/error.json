@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "code": "PATH_DENIED",
+  "message": "Path is outside the approved roots",
+  "details": { "path": "/etc/shadow" },
+  "retryable": false
+}

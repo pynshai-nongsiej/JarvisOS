@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "agent_id": "system",
+  "task_id": "tsk_abc123",
+  "status": "SUCCEEDED",
+  "summary": "Captured a system snapshot; memory usage is 63%.",
+  "artifacts": [{ "kind": "snapshot", "ts": "2026-12-06T07:08:00.000Z" }]
+}

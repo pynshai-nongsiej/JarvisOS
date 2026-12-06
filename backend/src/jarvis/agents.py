@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+# Registry entries conform to contracts/v1/agent-spec.v1.json.
 AGENTS = [
     {
-        "id": "system",
+        "v": 1,
+        "agent_id": "system",
         "name": "System Agent",
         "role": "Reads live system health and explains anomalies.",
         "status": "active_read_only",
@@ -13,7 +15,8 @@ AGENTS = [
         ],
     },
     {
-        "id": "file",
+        "v": 1,
+        "agent_id": "file",
         "name": "File Agent",
         "role": "Searches and reads approved files. Mutations arrive in Phase 5.",
         "status": "active_read_only",
@@ -21,7 +24,8 @@ AGENTS = [
         "capabilities": ["file.search", "file.read"],
     },
     {
-        "id": "developer",
+        "v": 1,
+        "agent_id": "developer",
         "name": "Developer Agent",
         "role": "Repository analysis and sandboxed development workflows.",
         "status": "planned",
@@ -29,7 +33,8 @@ AGENTS = [
         "capabilities": [],
     },
     {
-        "id": "research",
+        "v": 1,
+        "agent_id": "research",
         "name": "Research Agent",
         "role": "Allowlisted research with citations.",
         "status": "planned",
@@ -37,7 +42,8 @@ AGENTS = [
         "capabilities": [],
     },
     {
-        "id": "automation",
+        "v": 1,
+        "agent_id": "automation",
         "name": "Automation Agent",
         "role": "Approved schedules and workflows.",
         "status": "planned",
@@ -45,7 +51,8 @@ AGENTS = [
         "capabilities": [],
     },
     {
-        "id": "security",
+        "v": 1,
+        "agent_id": "security",
         "name": "Security Agent",
         "role": "Audit review and risk explanation. Never approves its own actions.",
         "status": "planned",
@@ -53,7 +60,8 @@ AGENTS = [
         "capabilities": [],
     },
     {
-        "id": "memory",
+        "v": 1,
+        "agent_id": "memory",
         "name": "Memory Agent",
         "role": "User-controlled persistent context.",
         "status": "planned",
@@ -61,7 +69,8 @@ AGENTS = [
         "capabilities": [],
     },
     {
-        "id": "communication",
+        "v": 1,
+        "agent_id": "communication",
         "name": "Communication Agent",
         "role": "Notifications and approved drafting.",
         "status": "planned",

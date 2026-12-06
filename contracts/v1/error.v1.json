@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/error.v1.json",
+  "title": "Error",
+  "description": "Stable machine error returned by the control or execution plane.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "code", "message"],
+  "properties": {
+    "v": { "const": 1 },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+      "description": "Stable machine code, e.g. PATH_DENIED or POLICY_DENIED."
+    },
+    "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "details": { "type": "object" },
+    "retryable": { "type": "boolean", "default": false }
+  }
+}

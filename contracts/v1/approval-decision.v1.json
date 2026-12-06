@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/approval-decision.v1.json",
+  "title": "ApprovalDecision",
+  "description": "The user's explicit decision on an approval request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "approval_id", "decision", "actor_id", "decided_at"],
+  "properties": {
+    "v": { "const": 1 },
+    "approval_id": { "type": "string", "pattern": "^apr_[A-Za-z0-9]+$" },
+    "decision": { "enum": ["APPROVE", "REJECT"] },
+    "actor_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "decided_at": { "$ref": "https://jarvis.local/contracts/v1/event-envelope.v1.json#/$defs/timestamp" },
+    "reason": { "type": ["string", "null"], "maxLength": 1000 }
+  }
+}

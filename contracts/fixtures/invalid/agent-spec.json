@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "agent_id": "system",
+  "name": "System Agent",
+  "role": "Reads live system health.",
+  "status": "active_read_only",
+  "phase": 0,
+  "capabilities": ["system.read_metrics"]
+}

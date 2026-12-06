@@ -1,4 +1,5 @@
 {
+  "v": 1,
   "name": "system.list_processes",
   "version": "1.0.0",
   "description": "List running processes sorted by CPU or memory usage.",

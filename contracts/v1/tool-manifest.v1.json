@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/tool-manifest.v1.json",
+  "title": "ToolManifest",
+  "description": "Declares a capability, its risk level, scopes and execution target.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "name",
+    "version",
+    "description",
+    "risk",
+    "scopes",
+    "executor",
+    "idempotent",
+    "reversible",
+    "timeout_ms"
+  ],
+  "properties": {
+    "v": { "const": 1 },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "risk": { "enum": ["L1", "L2", "L3"] },
+    "scopes": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z]+:[a-z]+$" },
+      "uniqueItems": true
+    },
+    "executor": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "idempotent": { "type": "boolean" },
+    "reversible": { "type": "boolean" },
+    "timeout_ms": { "type": "integer", "minimum": 1000, "maximum": 120000 },
+    "approval": { "type": "object" }
+  }
+}

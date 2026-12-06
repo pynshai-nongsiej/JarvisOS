@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "step_id": "stp_abc123",
+  "plan_id": "pln_abc123",
+  "ordinal": 0,
+  "capability": "system.read_metrics",
+  "args": {},
+  "status": "PENDING",
+  "risk": "L1",
+  "started_at": null,
+  "finished_at": null
+}

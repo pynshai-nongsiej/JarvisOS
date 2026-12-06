@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/agent-spec.v1.json",
+  "title": "AgentSpec",
+  "description": "Registry entry describing an agent's role and live status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "agent_id", "name", "role", "status", "phase", "capabilities"],
+  "properties": {
+    "v": { "const": 1 },
+    "agent_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "role": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "status": { "enum": ["active_read_only", "planned", "disabled"] },
+    "phase": { "type": "integer", "minimum": 1, "maximum": 9 },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+      },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/plan-step.v1.json",
+  "title": "PlanStep",
+  "description": "One typed capability invocation inside a plan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "step_id", "plan_id", "ordinal", "capability", "args", "status", "risk"],
+  "properties": {
+    "v": { "const": 1 },
+    "step_id": { "type": "string", "pattern": "^stp_[A-Za-z0-9]+$" },
+    "plan_id": { "type": "string", "pattern": "^pln_[A-Za-z0-9]+$" },
+    "ordinal": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "args": { "type": "object" },
+    "status": {
+      "enum": ["PENDING", "RUNNING", "SUCCEEDED", "FAILED", "SKIPPED", "CANCELLED"]
+    },
+    "risk": { "enum": ["L1", "L2", "L3"] },
+    "started_at": {
+      "oneOf": [
+        { "$ref": "https://jarvis.local/contracts/v1/event-envelope.v1.json#/$defs/timestamp" },
+        { "type": "null" }
+      ]
+    },
+    "finished_at": {
+      "oneOf": [
+        { "$ref": "https://jarvis.local/contracts/v1/event-envelope.v1.json#/$defs/timestamp" },
+        { "type": "null" }
+      ]
+    }
+  }
+}

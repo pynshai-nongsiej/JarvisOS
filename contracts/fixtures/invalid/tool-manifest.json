@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "name": "System.Read Metrics",
+  "version": "1.0.0",
+  "description": "Invalid name and timeout.",
+  "risk": "L1",
+  "scopes": ["system:read"],
+  "executor": "system",
+  "idempotent": true,
+  "reversible": false,
+  "timeout_ms": 0
+}

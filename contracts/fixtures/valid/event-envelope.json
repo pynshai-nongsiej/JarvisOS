@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "evt_abc123",
+  "type": "system.metrics",
+  "ts": "2026-12-06T07:08:00.037Z",
+  "seq": 1,
+  "session_id": "ses_local01",
+  "data": { "cpu": { "percent": 12.5 } }
+}

@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "token_id": "tok_abc123",
+  "approval_id": "apr_abc123",
+  "plan_id": "pln_abc123",
+  "step_id": "stp_abc123",
+  "capability": "file.move",
+  "capability_version": "1.0.0",
+  "args_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "resource_scope": ["/home/user"],
+  "risk": "L2",
+  "issued_at": 1765000000,
+  "expires_at": 1765000300,
+  "nonce": "nonce_abc123",
+  "audience": "jarvis-executord"
+}

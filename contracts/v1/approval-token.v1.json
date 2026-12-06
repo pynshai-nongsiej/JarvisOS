@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/approval-token.v1.json",
+  "title": "ApprovalToken",
+  "description": "Short-lived, step-bound token minted after explicit approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "token_id",
+    "approval_id",
+    "plan_id",
+    "step_id",
+    "capability",
+    "capability_version",
+    "args_hash",
+    "resource_scope",
+    "risk",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "audience"
+  ],
+  "properties": {
+    "v": { "const": 1 },
+    "token_id": { "type": "string", "pattern": "^tok_[A-Za-z0-9]+$" },
+    "approval_id": { "type": "string", "pattern": "^apr_[A-Za-z0-9]+$" },
+    "plan_id": { "type": "string", "pattern": "^pln_[A-Za-z0-9]+$" },
+    "step_id": { "type": "string", "pattern": "^stp_[A-Za-z0-9]+$" },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "capability_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "args_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "resource_scope": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "risk": { "enum": ["L2", "L3"] },
+    "issued_at": { "type": "integer", "minimum": 0 },
+    "expires_at": { "type": "integer", "minimum": 0 },
+    "nonce": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "audience": { "const": "jarvis-executord" }
+  }
+}

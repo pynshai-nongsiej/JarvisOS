@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "request_id": "abc123",
+  "capability": "system.read_metrics",
+  "args": {},
+  "timeout_ms": 10000
+}

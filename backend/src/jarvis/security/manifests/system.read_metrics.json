@@ -1,4 +1,5 @@
 {
+  "v": 1,
   "name": "system.read_metrics",
   "version": "1.0.0",
   "description": "Read CPU, memory, disk, network, battery, and host health metrics.",

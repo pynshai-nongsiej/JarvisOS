@@ -1,4 +1,5 @@
 {
+  "v": 1,
   "name": "file.search",
   "version": "1.0.0",
   "description": "Search for files inside an approved root without modifying anything.",

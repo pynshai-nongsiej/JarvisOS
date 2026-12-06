@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/tool-request.v1.json",
+  "title": "ToolRequest",
+  "description": "Control-plane request to the execution plane.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "request_id", "capability", "args", "timeout_ms"],
+  "properties": {
+    "v": { "const": 1 },
+    "request_id": { "type": "string", "pattern": "^req_[A-Za-z0-9]+$" },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "args": { "type": "object" },
+    "context": { "type": "object" },
+    "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 120000 },
+    "approval_token": { "type": "string", "minLength": 1 }
+  }
+}

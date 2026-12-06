@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "agent_id": "system",
+  "task_id": "tsk_abc123",
+  "status": "DONE",
+  "summary": "Invalid terminal status.",
+  "artifacts": []
+}

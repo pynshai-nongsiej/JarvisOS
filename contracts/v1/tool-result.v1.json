@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/v1/tool-result.v1.json",
+  "title": "ToolResult",
+  "description": "Execution-plane reply to a ToolRequest. Either data or error is present.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "request_id", "ok"],
+  "properties": {
+    "v": { "const": 1 },
+    "request_id": { "type": "string", "pattern": "^req_[A-Za-z0-9]+$" },
+    "ok": { "type": "boolean" },
+    "data": { "type": "object" },
+    "error": { "$ref": "https://jarvis.local/contracts/v1/error.v1.json" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "ok": { "const": true } }, "required": ["ok"] },
+      "then": { "required": ["data"], "not": { "required": ["error"] } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": false } }, "required": ["ok"] },
+      "then": { "required": ["error"], "not": { "required": ["data"] } }
+    }
+  ]
+}

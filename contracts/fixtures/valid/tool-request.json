@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "request_id": "req_abc123",
+  "capability": "system.read_metrics",
+  "args": {},
+  "context": { "task_id": "tsk_abc123" },
+  "timeout_ms": 10000
+}
