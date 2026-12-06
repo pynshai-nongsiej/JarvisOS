@@ -9,6 +9,7 @@ from jarvis.security.policy import (
     CapabilityRegistry,
     PolicyDecision,
     PolicyEngine,
+    Principal,
     RiskLevel,
 )
 from jarvis.security.tokens import KeyPair, TokenError, TokenIssuer, hash_args
@@ -38,6 +39,29 @@ def test_mutating_capability_requires_approval() -> None:
     assert policy.evaluate("file.move").decision is PolicyDecision.REQUIRE_APPROVAL
 
 
+def test_missing_scope_is_denied() -> None:
+    policy = PolicyEngine(CapabilityRegistry.default())
+    principal = Principal(id="usr_limited", scopes=frozenset())
+    result = policy.decide(principal, "system.read_metrics")
+    assert result.decision is PolicyDecision.DENY
+    assert "scope" in result.reason.lower()
+
+
+def test_l3_always_requires_approval() -> None:
+    manifest = CapabilityManifest(
+        name="system.erase_disk",
+        description="Erase a disk",
+        risk=RiskLevel.L3,
+        scopes=["system:write"],
+        executor="system",
+    )
+    policy = PolicyEngine(CapabilityRegistry([manifest]))
+    principal = Principal(id="usr_local", scopes=frozenset(manifest.scopes))
+    assert policy.decide(principal, "system.erase_disk").decision is (
+        PolicyDecision.REQUIRE_APPROVAL
+    )
+
+
 def test_token_round_trip_and_tamper_detection() -> None:
     issuer = TokenIssuer(KeyPair.generate())
     issued = issuer.issue(
@@ -54,10 +78,10 @@ def test_token_round_trip_and_tamper_detection() -> None:
     claims = issuer.verify(issued["token"])
     assert claims["approval_id"] == "apr_1"
 
-    token = issued["token"]
-    tampered = token[:-1] + ("A" if token[-1] != "A" else "B")
+    payload_b64, signature_b64 = issued["token"].split(".", 1)
+    tampered_payload = ("A" if payload_b64[0] != "A" else "B") + payload_b64[1:]
     with pytest.raises(TokenError):
-        issuer.verify(tampered)
+        issuer.verify(f"{tampered_payload}.{signature_b64}")
 
 
 def test_expired_token_is_rejected() -> None:

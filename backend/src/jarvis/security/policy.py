@@ -67,6 +67,14 @@ class PolicyResult:
     reason: str
 
 
+@dataclass(slots=True)
+class Principal:
+    """The acting identity. Phase 1 has exactly one local user."""
+
+    id: str
+    scopes: frozenset[str]
+
+
 class PolicyEngine:
     """Deterministic policy for Phase 1.
 
@@ -78,10 +86,30 @@ class PolicyEngine:
         self.registry = registry
         self.max_risk = max_risk
 
-    def evaluate(self, capability: str, context: dict[str, Any] | None = None) -> PolicyResult:
+    def _local_principal(self) -> Principal:
+        scopes = {
+            scope for manifest in self.registry.all() for scope in manifest.scopes
+        }
+        return Principal(id="usr_local", scopes=frozenset(scopes))
+
+    def decide(
+        self,
+        principal: Principal,
+        capability: str,
+        args: dict[str, Any] | None = None,
+        context: dict[str, Any] | None = None,
+    ) -> PolicyResult:
+        del args, context  # Argument-schema validation arrives with the plan validator.
         manifest = self.registry.get(capability)
         if manifest is None:
             return PolicyResult(PolicyDecision.DENY, None, "Unknown capability")
+        missing = sorted(set(manifest.scopes) - principal.scopes)
+        if missing:
+            return PolicyResult(
+                PolicyDecision.DENY,
+                manifest.risk,
+                f"Principal lacks required scope: {', '.join(missing)}",
+            )
         if RISK_ORDER[manifest.risk] > RISK_ORDER[self.max_risk]:
             if manifest.risk == RiskLevel.L1:
                 return PolicyResult(PolicyDecision.DENY, manifest.risk, "Risk ceiling exceeded")
@@ -91,3 +119,6 @@ class PolicyEngine:
                 "Capability exceeds the Phase 1 autonomy ceiling",
             )
         return PolicyResult(PolicyDecision.ALLOW, manifest.risk, "Allowed by Phase 1 policy")
+
+    def evaluate(self, capability: str, context: dict[str, Any] | None = None) -> PolicyResult:
+        return self.decide(self._local_principal(), capability, context=context)
