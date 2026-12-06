@@ -1,0 +1,34 @@
+[project]
+name = "jarvis-os"
+version = "0.1.0"
+description = "JARVIS OS — an agentic AI-first computing environment (Phase 1 scaffold)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv.workspace]
+members = ["backend", "executor"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "mypy>=1.14.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.9.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["backend/src", "executor/src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "S"]
+ignore = ["S101"]  # tests use asserts
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests", "executor/tests", "tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
